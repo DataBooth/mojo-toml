@@ -110,10 +110,90 @@ from toml import parse, to_toml
 
 Naming confirmed in the wild: conda package `mojo-toml`, import `toml`.
 
-### Still blocked on human
+### Then blocked on human (resolved below)
 
 1. Claim `mojo-toml` on Forge and bind `DataBooth/mojo-toml` + `publish-forge.yml`.
 2. Merge branch / PR.
 3. Tag `v0.10.0` (must match `workspace.version`) to trigger real publish.
 
 Do **not** push the tag before the claim.
+
+## 2026-12-31 — Ship it: claim, merge, tag, live on Forge
+
+### Forge claim UI (step-by-step that worked)
+
+1. Open https://prefix.dev/channels/mojo-forge/claim (signed in).
+2. **Claim a name** once: package name `mojo-toml`.
+3. **Connect a workflow** (form defaults to `prefix-dev` / `rattler-build` / `release.yml` — **overwrite**):
+
+| Field | Value |
+| --- | --- |
+| Owner | `DataBooth` |
+| Repository | `mojo-toml` |
+| Workflow file | `publish-forge.yml` (filename only, not path) |
+| Environment | leave **empty** (Any environment) |
+
+4. **Connect workflow**. Result under “Your package claims”:
+   - `mojo-toml` · 1 workflow · Claimed Dec 31, 2026
+   - `DataBooth / mojo-toml` · `publish-forge.yml` · Any environment · Repository ID pinned
+
+Re-opening the claim page with the same name is fine: “You already hold this name. Claiming it again connects another workflow.”
+
+### PR and release
+
+- PR: https://github.com/DataBooth/mojo-toml/pull/9 — merged to `main`.
+- Annotated tag on `main`:
+  ```bash
+  git checkout main && git pull origin main
+  git tag -a v0.10.0 -m "mojo-toml 0.10.0: Mojo 1.3 + Mojo Forge"
+  git push origin v0.10.0
+  ```
+- Tag **must** equal `v` + `workspace.version` in `pixi.toml` (workflow fails otherwise).
+
+### CI result
+
+- Workflow run: https://github.com/DataBooth/mojo-toml/actions/runs/52886107369
+- Job **Build, test and publish**: success
+  - Clean consumer build/test from `file://` channel
+  - `pixi publish --target-channel https://prefix.dev/mojo-forge --generate-attestation`
+- Harmless warning: `actions/checkout@v4` Node 20 deprecation (can bump later).
+
+### Live package
+
+- Page: https://prefix.dev/channels/mojo-forge/packages/mojo-toml
+- Version **v0.10.0**, platform **noarch**, artefact `mojo-toml-0.10.0-h4616a5c_0.conda` (~20 KB)
+- Description, license Apache-2.0, homepage/repo links all present
+
+Consumer install (Forge last, or `--prepend` as the site suggests):
+
+```toml
+[workspace]
+channels = [
+  "https://conda.modular.com/max",
+  "conda-forge",
+  "https://forge.mojolang.org",
+]
+```
+
+```bash
+pixi add mojo-toml
+# from toml import parse, to_toml
+```
+
+### What to copy for the next five libraries
+
+Full checklist lives in [PACKAGING.md](PACKAGING.md). Short version:
+
+1. Mojo `>=1.3.0,<1.4.0` + Pixi ≥ 0.87 (build-api v7).
+2. Explicit `[package.build.config.pkg]` with import name + `src/<import>/` + `format = "source"`.
+3. Conda name `mojo-*`; keep import name stable.
+4. Claim name → connect `Owner` / `Repository` / `publish-forge.yml` → empty environment.
+5. `pixi run publish-local` green → PR → tag `vX.Y.Z` matching `workspace.version`.
+
+### Open follow-ups (optional polish, not blockers)
+
+- Bump `actions/checkout` when convenient (Node 20 warning).
+- Dual-publish to modular-community only if still needed; Forge is primary now.
+- Apply the same packaging skeleton to `mojo-ini`, `mojo-yaml`, `mojo-dotenv`, `mojo-asciichart`, `mojo-benchsuite`.
+
+**Status: migration complete. mojo-toml 0.10.0 is on Mojo Forge.**
