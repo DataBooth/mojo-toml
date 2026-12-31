@@ -19,7 +19,7 @@
 - ✅ **Nested structures** - dotted keys and table headers
 - ✅ **167 comprehensive tests** - full suite green on Mojo 1.3
 - ✅ **Zero Python dependencies** - pure native Mojo implementation
-- ✅ **Mojo Forge package** - `pixi add mojo-toml` (after channel claim/publish)
+- ✅ **Mojo Forge package** - `pixi add mojo-toml` ([Forge](https://prefix.dev/channels/mojo-forge/packages/mojo-toml))
 
 ## Quickstart
 
@@ -170,7 +170,7 @@ cp -r mojo-toml/src/toml your-project/lib/toml
 mojo -I your-project/lib your_app.mojo
 ```
 
-### Option 3: pixi / Mojo Forge (recommended once published)
+### Option 3: pixi / Mojo Forge (recommended)
 
 ```toml
 # pixi.toml
@@ -288,6 +288,32 @@ Both benchmarks generate markdown reports in `benchmarks/reports/` with:
 
 See [PERFORMANCE.md](docs/PERFORMANCE.md) for detailed results and analysis.
 
+## Roadmap
+
+**Shipped baseline — package line `0.10.0` (Mojo 1.3 + Mojo Forge):** install with `pixi add mojo-toml` from [`https://forge.mojolang.org`](https://forge.mojolang.org) (list the Forge channel **last**). Import as `toml`.
+- Public API: `from toml import parse, to_toml`.
+- Detailed timeline: [docs/planning/ROADMAP.md](docs/planning/ROADMAP.md) and [ROADMAP.md](ROADMAP.md).
+
+### Near term
+- Finish remaining **TOML 1.1** items (multiline inline tables with trailing commas; optional seconds in datetime/time).
+- Keep round-trip fidelity green as Mojo collections/string APIs evolve.
+- Optional: wire **mojo-benchsuite** into CI for parse/write microbenches.
+
+### Later
+- Trait-based type-safe config mapping (`Deserializable` / `Serializable`) while reflection matures.
+- Automatic struct (de)serialisation once Mojo reflection supports stable runtime field access (see [REFLECTION_SERIALIZATION.md](docs/planning/REFLECTION_SERIALIZATION.md)).
+- Broader TOML spec compliance corpus / fuzzing if demand warrants it.
+
+### Ownership & stdlib
+- Revisit Layout / `Allocation` / `unsafe_leak` boxing patterns when Mojo ownership ergonomics improve.
+- Treat datetime values as ISO-8601 strings until native datetime interop is settled.
+
+### Maintenance (shared family practice)
+- Keep Mojo `>=1.3.0,<1.4.0` and Pixi **≥ 0.87** for local/CI Forge builds (build-api v7).
+- Prefer `actions/checkout@v5` in GitHub workflows.
+- Release ritual: merge packaging to default branch → bind trusted publisher to `publish-forge.yml` → tag **only** from `origin/main` (tag must match `workspace.version`).
+- After each tag, smoke-test a **live** Forge install (not only `file://`).
+- Dual-publish to modular-community only if existing consumers still need it; Forge is the primary channel.
 ## Documentation
 
 - [PERFORMANCE.md](docs/PERFORMANCE.md) - Performance benchmarks and characteristics

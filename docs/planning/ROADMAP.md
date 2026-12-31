@@ -3,6 +3,12 @@
 This document outlines the development roadmap for mojo-toml.
 
 ## Version History
+### v0.10.0 - Mojo 1.3 + Mojo Forge (2026-12-31) ✅
+- ✅ Mojo 1.3.x toolchain (`>=1.3.0,<1.4.0`)
+- ✅ `pixi-build-mojo` source package; Forge publish via trusted OIDC
+- ✅ Live consumer install verified (`from toml import parse, to_toml`)
+- ✅ Packaging learnings captured for the DataBooth `mojo-*` family
+
 ### v0.9.1 - Mojo 1.0 beta migration tranche (2026-05) ✅
 - ✅ Mojo 1.0.0b1 toolchain alignment and validation flow green
 - ✅ Packaging path standardisation on `packaging/recipe.yaml`
@@ -89,8 +95,9 @@ See [REFLECTION_SERIALIZATION.md](REFLECTION_SERIALIZATION.md) for analysis.
 
 ### Package Distribution
 - [x] GitHub releases
-- [ ] modular-community conda channel
-- [ ] Official Mojo package registry (when available)
+- [x] **Mojo Forge** package line `0.10.0` (`pixi add mojo-toml`)
+- [ ] modular-community conda channel (optional dual-publish only if needed)
+- [x] Official Mojo package registry path via Mojo Forge / prefix.dev
 
 ### Documentation
 - [x] README with examples
