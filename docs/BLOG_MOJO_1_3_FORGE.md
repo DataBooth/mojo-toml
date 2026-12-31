@@ -210,8 +210,8 @@ Full checklist lives in [PACKAGING.md](PACKAGING.md). Short version:
 | --- | --- | --- | --- | --- | --- |
 | mojo-toml | done | done | done | [yes](https://prefix.dev/channels/mojo-forge/packages/mojo-toml) | yes |
 | mojo-ini | done | done | done | [yes](https://prefix.dev/channels/mojo-forge/packages/mojo-ini) | yes |
-| mojo-dotenv | in progress | — | — | — | — |
-| mojo-yaml | queued | — | — | — | — |
+| mojo-dotenv | done | done | done | [yes](https://prefix.dev/channels/mojo-forge/packages/mojo-dotenv) | yes |
+| mojo-yaml | in progress | — | — | — | — |
 | mojo-asciichart | queued | — | — | — | — |
 | mojo-benchsuite | later | — | — | — | — |
 
@@ -224,10 +224,25 @@ Full checklist lives in [PACKAGING.md](PACKAGING.md). Short version:
 - CI publish: https://github.com/DataBooth/mojo-ini/actions/runs/52887962753 (success).
 - Live install: `mojo-ini 0.10.0` from `forge.mojolang.org`, `from ini import parse, to_ini` OK.
 
-### mojo-dotenv (third — started)
+### mojo-dotenv (third ship)
 
-- Baseline on `origin/main`: Mojo 1.0.0, **49 tests / 11 suites** green.
-- Upgrade branch `upgrade/mojo-1.3-and-forge` cut; packaging to mirror ini/toml next.
+- Baseline: Mojo 1.0.0, **49 tests / 11 suites** green; upgrade largely mechanical.
+- Conda `mojo-dotenv`, import `dotenv`, `src/dotenv`, source format, version **0.10.0**.
+- PR: https://github.com/DataBooth/mojo-dotenv/pull/4 (merged); claim after merge.
+- CI publish: https://github.com/DataBooth/mojo-dotenv/actions/runs/52889026355 (success).
+- Live install: `mojo-dotenv 0.10.0` from Forge; `dotenv_values` + `${VAR}` expansion OK.
+- Follow-up: https://github.com/DataBooth/mojo-dotenv/pull/5 restored mangled `test_phase3plus` docstring and bumped `actions/checkout@v5` (merged).
+
+### mojo-yaml (fourth — in progress)
+
+- Baseline on `origin/main`: Mojo 1.0, **15 test suites** green (with `alloc` deprecation on `YamlValue`).
+- Branch `upgrade/mojo-1.3-and-forge`: Mojo 1.3 pin, Forge package tables, Layout/`unsafe_leak` boxing (same pattern as mojo-toml).
+- Working tree mid-flight: packaging files present; need green full suite on 1.3, local publish, PR, claim, tag.
+
+### CI hygiene (Node 20 deprecation)
+
+- Bumped `actions/checkout` **v4 → v5** on mojo-toml (#12), mojo-ini (#3), mojo-dotenv (#5) — merged.
+- New Forge workflows use `@v5` from the start (yaml/asciichart too when they land).
 
 ### Process refinements from round two
 
@@ -235,3 +250,5 @@ Full checklist lives in [PACKAGING.md](PACKAGING.md). Short version:
 2. Merge packaging PR **before** connecting the Forge workflow file.
 3. Clear Environment on the claim form (leave blank).
 4. Always run a **live** Forge consumer after the tag, not only `file://`.
+5. Prefer `actions/checkout@v5+` (Node 24) to avoid GHA Node 20 deprecation noise.
+6. Do not “fix” docstring punctuation with naive string edits — easy to break `"""` closers (dotenv phase3plus lesson).
