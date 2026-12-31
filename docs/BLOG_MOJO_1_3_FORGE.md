@@ -194,6 +194,44 @@ Full checklist lives in [PACKAGING.md](PACKAGING.md). Short version:
 
 - Bump `actions/checkout` when convenient (Node 20 warning).
 - Dual-publish to modular-community only if still needed; Forge is primary now.
-- Apply the same packaging skeleton to `mojo-ini`, `mojo-yaml`, `mojo-dotenv`, `mojo-asciichart`, `mojo-benchsuite`.
 
-**Status: migration complete. mojo-toml 0.10.0 is on Mojo Forge.**
+**Status (mojo-toml): complete — v0.10.0 on Mojo Forge.**
+
+---
+
+## 2026-12-31 — Rolling the pattern to sibling libraries
+
+**Policy:** every DataBooth Mojo lib’s **first Forge release is `0.10.0`** (same Mojo 1.3 line as mojo-toml).  
+**Hand-off doc:** [FORGE_MIGRATION_HANDOFF.md](FORGE_MIGRATION_HANDOFF.md).
+
+### Scoreboard
+
+| Library | Mojo 1.3 | Forge claim | Tag `v0.10.0` | Live on Forge | Live consumer test |
+| --- | --- | --- | --- | --- | --- |
+| mojo-toml | done | done | done | [yes](https://prefix.dev/channels/mojo-forge/packages/mojo-toml) | yes |
+| mojo-ini | done | done | done | [yes](https://prefix.dev/channels/mojo-forge/packages/mojo-ini) | yes |
+| mojo-dotenv | in progress | — | — | — | — |
+| mojo-yaml | queued | — | — | — | — |
+| mojo-asciichart | queued | — | — | — | — |
+| mojo-benchsuite | later | — | — | — | — |
+
+### mojo-ini (second ship)
+
+- Branch `upgrade/mojo-1.3-and-forge`; 46 tests green on Mojo 1.3 with almost no language fixes (no recursive `alloc` / `ord` pain).
+- Conda name `mojo-ini`, import `ini`, `src/ini`, `format = source`, version **0.10.0**.
+- **Claim gotcha:** prefix.dev checks the workflow on the **default branch**. Claiming before merge failed with “Workflow file not found in repository”. Order that works: **merge PR → claim → tag**.
+- PR: https://github.com/DataBooth/mojo-ini/pull/2 (merged).
+- CI publish: https://github.com/DataBooth/mojo-ini/actions/runs/52887962753 (success).
+- Live install: `mojo-ini 0.10.0` from `forge.mojolang.org`, `from ini import parse, to_ini` OK.
+
+### mojo-dotenv (third — started)
+
+- Baseline on `origin/main`: Mojo 1.0.0, **49 tests / 11 suites** green.
+- Upgrade branch `upgrade/mojo-1.3-and-forge` cut; packaging to mirror ini/toml next.
+
+### Process refinements from round two
+
+1. First Forge version is always **0.10.0** across the family.
+2. Merge packaging PR **before** connecting the Forge workflow file.
+3. Clear Environment on the claim form (leave blank).
+4. Always run a **live** Forge consumer after the tag, not only `file://`.
