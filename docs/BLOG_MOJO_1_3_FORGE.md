@@ -264,6 +264,23 @@ All on **2026-12-31**, one library at a time, confirm before the next:
 
 ---
 
+
+
+---
+
+## 12. Bonus: Marimo live showcase
+
+A companion Marimo notebook runs **real Mojo** against the five Forge packages
+and shows source beside stdout:
+
+```bash
+cd docs/forge_showcase
+pixi install
+pixi run notebook
+```
+
+See [docs/forge_showcase/README.md](forge_showcase/README.md) (PR alongside this blog).
+
 ## 11. Status
 
 **Family migration (planned set): complete.**  
