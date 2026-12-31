@@ -616,7 +616,7 @@ struct Lexer:
         """
         return (c >= "0" and c <= "9") or (c >= "a" and c <= "f") or (c >= "A" and c <= "F")
 
-    def hex_to_int(self, hex_str: String) -> Int:
+    def hex_to_int(self, hex_str: String) raises -> Int:
         """Convert a 2-character hex string to integer.
 
         Args:

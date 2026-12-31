@@ -1,4 +1,4 @@
-"""mojo-toml: The first native TOML 1.0 parser and writer for Mojo.
+"""Mojo-toml: The first native TOML 1.0 parser and writer for Mojo.
 
 This module provides TOML parsing and writing capabilities without Python dependencies.
 

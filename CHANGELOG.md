@@ -6,13 +6,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
-### Changed
-- Aligned project dependency pinning to Mojo `1.0.0` in `pixi.toml`.
-- Updated packaging recipe compiler pins to `mojo-compiler =1.0.0` and aligned recipe metadata/license consistency.
-- Updated migration planning/docs framing from “1.0 beta migration” to a stable Mojo 1.0 migration wave.
-- Reworked `TomlValue` recursive storage for Mojo 1.0 compatibility by replacing direct `List[TomlValue]`/`Dict[String, TomlValue]` fields with boxed recursive values and explicit deep-copy/deinit handling.
-- Updated parser APIs for Mojo 1.0 stdlib changes (`std.math` import path and `String.byte_length()` for numeric prefix checks).
-
 ### Planned for v0.6.0 - Remaining TOML 1.1
 - Multiline inline tables with trailing commas
 - Optional seconds in datetime/time values
@@ -21,6 +14,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Memory profiling and allocation analysis
 - SIMD optimisations for string scanning (if needed)
 - Large file handling optimisations (if needed)
+
+## [0.10.0] - 2026-12-31
+
+### Overview
+
+Mojo **1.3.0** compatibility and first-class **Mojo Forge** packaging via `pixi-build-mojo`.
+
+### Changed
+- Bumped Mojo / `mojo-compiler` pins to `>=1.3.0,<1.4.0`.
+- `TomlValue.box_value` uses Mojo 1.3 `alloc` + `Layout` + `Allocation.unsafe_leak()` (replaces `alloc[T](1)`).
+- Marked `ord`-using helpers as `raises` (`hex_to_int`, `escape_string`, `format_string`) and dropped no-op `^` transfers on borrowed parameters.
+- Package version **0.10.0**; workspace configured for `pixi-build` preview.
+
+### Added
+- Mojo Forge package tables in `pixi.toml` (`[package]`, source format, explicit `pkg.path = "src/toml"`, `pkg.name = "toml"`).
+- `.github/workflows/publish-forge.yml` (trusted publishing; tag `v*` after name claim).
+- `scripts/publish_local.sh` / `pixi run publish-local` for file:// channel + clean consumer smoke test.
+- Docs: `docs/PACKAGING.md` (replication guide) and `docs/BLOG_MOJO_1_3_FORGE.md` (running notes).
+
+### Packaging notes
+- Conda/Forge name: **`mojo-toml`**; Mojo import remains **`toml`**.
+- Ship **source** (`format = "source"`) so one noarch artefact works across platforms and 1.3.x compilers.
+- Requires Pixi providing `pixi-build-api-version >=7` (e.g. Pixi 0.87+); 0.69 cannot resolve the build backend.
+- Do not push a release tag until `mojo-toml` is claimed at https://prefix.dev/channels/mojo-forge/claim.
+
+## [0.9.1] - 2026-xx-xx
+
+### Changed
+- Aligned project dependency pinning to Mojo `1.0.0` in `pixi.toml`.
+- Updated packaging recipe compiler pins to `mojo-compiler =1.0.0` and aligned recipe metadata/license consistency.
+- Updated migration planning/docs framing from “1.0 beta migration” to a stable Mojo 1.0 migration wave.
+- Reworked `TomlValue` recursive storage for Mojo 1.0 compatibility by replacing direct `List[TomlValue]`/`Dict[String, TomlValue]` fields with boxed recursive values and explicit deep-copy/deinit handling.
+- Updated parser APIs for Mojo 1.0 stdlib changes (`std.math` import path and `String.byte_length()` for numeric prefix checks).
 
 ## [0.5.0] - 2026-01-11
 

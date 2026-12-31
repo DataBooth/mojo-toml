@@ -43,7 +43,7 @@ struct Writer:
         """Initialise writer with empty buffer."""
         self.buffer = ""
 
-    def escape_string(self, s: String) -> String:
+    def escape_string(self, s: String) raises -> String:
         """Escape special characters in strings for TOML output.
 
         Handles:
@@ -91,7 +91,7 @@ struct Writer:
 
         return result
 
-    def format_string(self, s: String) -> String:
+    def format_string(self, s: String) raises -> String:
         """Format a string value for TOML output.
 
         Args:
