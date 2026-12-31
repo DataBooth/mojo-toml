@@ -1,173 +1,32 @@
-# Blog: mojo-toml → Mojo 1.3 and Mojo Forge
+# Blog: DataBooth Mojo libs → 1.3 + Mojo Forge
 
-Running notes while upgrading `DataBooth/mojo-toml` from Mojo 1.0 / modular-community packaging to Mojo 1.3 and the Mojo Forge channel. Written so the same path can be repeated for `mojo-ini`, `mojo-yaml`, `mojo-dotenv`, `mojo-asciichart`, and `mojo-benchsuite`.
+A themed field journal from shipping the DataBooth Mojo library family onto
+**Mojo 1.3** and the **Mojo Forge** channel (31 Dec 2026).
 
-## 2026-12-31 — Day 0: baseline and naming
+Operational checklist (copy-paste recipe): [FORGE_MIGRATION_HANDOFF.md](FORGE_MIGRATION_HANDOFF.md)  
+Config notes: [PACKAGING.md](PACKAGING.md)
 
-### Where we started
+---
 
-- Branch: `upgrade/mojo-1.3-and-forge` from `origin/main` (`eaf9759`, Mojo 1.0 baseline).
-- Package version on main: **0.9.1**, Mojo pin `==1.0.0`.
-- Layout already ideal for a library: `src/toml/__init__.mojo` (+ lexer/parser/writer).
-- Dev workflow: `pixi run test-all` → 16 suites, all green on Mojo 1.0.0.
-- Known noise on 1.0: deprecation warning on `alloc[TomlValue](1)` in `parser.mojo` (prefer Layout-based alloc / `unsafe_alloc`).
+## 1. Outcome
 
-### Naming decision (conda vs import)
+Five libraries are on Forge at **v0.10.0**, each installable with `pixi add`
+and a stable Mojo import name.
 
-| Layer | Name | Rationale |
-| --- | --- | --- |
-| Forge / conda / `pixi add` | **`mojo-toml`** | Matches repo and DataBooth `mojo-*` family; avoids bare `toml` clashing with Python ecosystem names on mixed channels |
-| Mojo import | **`toml`** | Existing public API (`from toml import parse, to_toml`) must not break |
-| Built package path | `src/toml` | Explicit `[package.build.config.pkg]` |
+| Library | Import | Forge | Live consumer |
+| --- | --- | --- | --- |
+| [mojo-toml](https://prefix.dev/channels/mojo-forge/packages/mojo-toml) | `toml` | yes | yes |
+| [mojo-ini](https://prefix.dev/channels/mojo-forge/packages/mojo-ini) | `ini` | yes | yes |
+| [mojo-dotenv](https://prefix.dev/channels/mojo-forge/packages/mojo-dotenv) | `dotenv` | yes | yes |
+| [mojo-yaml](https://prefix.dev/channels/mojo-forge/packages/mojo-yaml) | `yaml` | yes | yes |
+| [mojo-asciichart](https://prefix.dev/channels/mojo-forge/packages/mojo-asciichart) | `asciichart` | yes | yes |
+| mojo-benchsuite | — | later | — |
 
-**Gotcha:** if you only set `[package] name = "mojo-toml"` and let auto-derive pick the Mojo package name, you likely get import `mojo_toml`. Always set:
+**Policy:** first Forge line for every library is **`0.10.0`** (Mojo `>=1.3.0,<1.4.0`).
 
-```toml
-[package.build.config.pkg]
-name = "toml"
-path = "src/toml"
-format = "source"
-```
-
-`format = "source"` (pattern from decimo/linamo): ship source instead of a precompiled `.mojoc`, so one noarch-style artefact works across platforms and every compiler in the 1.3.x band. Precompiled artefacts are tied to the exact compiler that built them.
-
-### Channel order
+Consumer channels (Forge **last**):
 
 ```toml
-channels = [
-  "https://conda.modular.com/max",
-  "conda-forge",
-  "https://forge.mojolang.org",  # last on purpose
-]
-```
-
-Forge last: it can host names that collide with unrelated conda-forge packages; pixi resolves from the first channel that has the name.
-
-### Reference packages that already forged successfully
-
-- [decimo](https://github.com/forfudan/decimo) — `pixi-build-mojo` `0.3.*`, source pkg, `mojo-compiler >=1.3,<1.4`, trusted-publish workflow.
-- [linamo](https://github.com/mojomath/linamo) — same pattern; `src/linamo` + explicit pkg path/name.
-- Official announcement: [Mojo Forge beta](https://forum.modular.com/t/new-package-manager-beta-mojo-forge/3805) (23 Dec 2026).
-- Backend docs: [pixi-build-mojo](https://pixi.prefix.dev/latest/build/backends/pixi-build-mojo/).
-
-### Auto-discovery caveat for our layout
-
-Backend searches for `__init__.mojo` in:
-
-1. `<project_root>/<project_name>/` → would be `mojo-toml/` (we do not have this)
-2. `<project_root>/src/` → wants `src/__init__.mojo` (we have `src/toml/__init__.mojo`)
-
-So **explicit `pkg.path` / `pkg.name` is mandatory** for mojo-toml. Same will apply to other DataBooth libs that use `src/<import_name>/`.
-
-### Next
-
-1. Bump workspace to Mojo `>=1.3.0,<1.4.0` and install.
-2. Fix compile/test breaks (alloc deprecation first).
-3. Local `pixi publish` to a `file://` channel and consumer smoke test.
-4. Add publish workflow (do not tag until Forge name is claimed).
-
-## 2026-12-31 — Day 0 continued: config land
-
-- Target library version for this work: **0.10.0** (Mojo 1.3 + Forge packaging).
-- Human still needs to claim `mojo-toml` at https://prefix.dev/channels/mojo-forge/claim before a real publish.
-- Publish workflow will mirror decimo’s trusted-publishing flow (no API key; `id-token: write`), not the minimal three-liner from the announcement alone — the local `file://` build + clean consumer project test is worth keeping.
-
-## 2026-12-31 — Day 0 evening: Mojo 1.3 green + local Forge package
-
-### Language fixes that actually bit us
-
-1. **`alloc[TomlValue](1)` → Layout / Allocation / leak**
-   ```mojo
-   var allocation = alloc[TomlValue](Layout[TomlValue](length=1))
-   allocation.unsafe_ptr().unsafe_write(value^)
-   return allocation^.unsafe_leak()
-   ```
-   `unsafe_leak()` returns `Pointer[T, MutUntrackedOrigin]` — matches our existing boxed recursive storage. Transfer must be `allocation^.unsafe_leak()`, not `.unsafe_leak()^`.
-2. **`ord` is raising** — `hex_to_int`, `escape_string`, `format_string` marked `raises`.
-3. **Borrowed-arg `^` warnings** — removed transfers into non-`var` Dict parameters.
-4. Module docstring must start with a capital letter under the no-warnings policy.
-
-### Test result
-
-- `pixi run test-all` → **167 passed**, 0 failed on Mojo 1.3.0 (`421b1046`).
-- `mojo precompile src/toml` succeeds (prefer over deprecated `mojo package`).
-
-### Packaging gotcha: Pixi version
-
-- Pixi **0.69** cannot initialise `pixi-build-mojo` 0.3.* (`pixi-build-api-version >=7,<8` missing).
-- Homebrew: `brew upgrade pixi` → **0.87.0** fixed it. Documented in PACKAGING.md.
-
-### Local publish proof
-
-```text
-pixi publish --target-channel file://.tmp-forge-channel
-# -> mojo-toml-0.10.0-h4616a5c_0.conda (noarch)
-
-# clean consumer:
-from toml import parse, to_toml
-# prints: mojo-toml / 0.10.0 and round-tripped TOML
-```
-
-Naming confirmed in the wild: conda package `mojo-toml`, import `toml`.
-
-### Then blocked on human (resolved below)
-
-1. Claim `mojo-toml` on Forge and bind `DataBooth/mojo-toml` + `publish-forge.yml`.
-2. Merge branch / PR.
-3. Tag `v0.10.0` (must match `workspace.version`) to trigger real publish.
-
-Do **not** push the tag before the claim.
-
-## 2026-12-31 — Ship it: claim, merge, tag, live on Forge
-
-### Forge claim UI (step-by-step that worked)
-
-1. Open https://prefix.dev/channels/mojo-forge/claim (signed in).
-2. **Claim a name** once: package name `mojo-toml`.
-3. **Connect a workflow** (form defaults to `prefix-dev` / `rattler-build` / `release.yml` — **overwrite**):
-
-| Field | Value |
-| --- | --- |
-| Owner | `DataBooth` |
-| Repository | `mojo-toml` |
-| Workflow file | `publish-forge.yml` (filename only, not path) |
-| Environment | leave **empty** (Any environment) |
-
-4. **Connect workflow**. Result under “Your package claims”:
-   - `mojo-toml` · 1 workflow · Claimed Dec 31, 2026
-   - `DataBooth / mojo-toml` · `publish-forge.yml` · Any environment · Repository ID pinned
-
-Re-opening the claim page with the same name is fine: “You already hold this name. Claiming it again connects another workflow.”
-
-### PR and release
-
-- PR: https://github.com/DataBooth/mojo-toml/pull/9 — merged to `main`.
-- Annotated tag on `main`:
-  ```bash
-  git checkout main && git pull origin main
-  git tag -a v0.10.0 -m "mojo-toml 0.10.0: Mojo 1.3 + Mojo Forge"
-  git push origin v0.10.0
-  ```
-- Tag **must** equal `v` + `workspace.version` in `pixi.toml` (workflow fails otherwise).
-
-### CI result
-
-- Workflow run: https://github.com/DataBooth/mojo-toml/actions/runs/52886107369
-- Job **Build, test and publish**: success
-  - Clean consumer build/test from `file://` channel
-  - `pixi publish --target-channel https://prefix.dev/mojo-forge --generate-attestation`
-- Harmless warning: `actions/checkout@v4` Node 20 deprecation (can bump later).
-
-### Live package
-
-- Page: https://prefix.dev/channels/mojo-forge/packages/mojo-toml
-- Version **v0.10.0**, platform **noarch**, artefact `mojo-toml-0.10.0-h4616a5c_0.conda` (~20 KB)
-- Description, license Apache-2.0, homepage/repo links all present
-
-Consumer install (Forge last, or `--prepend` as the site suggests):
-
-```toml
-[workspace]
 channels = [
   "https://conda.modular.com/max",
   "conda-forge",
@@ -176,79 +35,254 @@ channels = [
 ```
 
 ```bash
-pixi add mojo-toml
-# from toml import parse, to_toml
+pixi add mojo-toml   # or mojo-ini / mojo-dotenv / mojo-yaml / mojo-asciichart
 ```
-
-### What to copy for the next five libraries
-
-Full checklist lives in [PACKAGING.md](PACKAGING.md). Short version:
-
-1. Mojo `>=1.3.0,<1.4.0` + Pixi ≥ 0.87 (build-api v7).
-2. Explicit `[package.build.config.pkg]` with import name + `src/<import>/` + `format = "source"`.
-3. Conda name `mojo-*`; keep import name stable.
-4. Claim name → connect `Owner` / `Repository` / `publish-forge.yml` → empty environment.
-5. `pixi run publish-local` green → PR → tag `vX.Y.Z` matching `workspace.version`.
-
-### Open follow-ups (optional polish, not blockers)
-
-- Bump `actions/checkout` when convenient (Node 20 warning).
-- Dual-publish to modular-community only if still needed; Forge is primary now.
-
-**Status (mojo-toml): complete — v0.10.0 on Mojo Forge.**
 
 ---
 
-## 2026-12-31 — Rolling the pattern to sibling libraries
+## 2. Why we moved
 
-**Policy:** every DataBooth Mojo lib’s **first Forge release is `0.10.0`** (same Mojo 1.3 line as mojo-toml).  
-**Hand-off doc:** [FORGE_MIGRATION_HANDOFF.md](FORGE_MIGRATION_HANDOFF.md).
+| From | To |
+| --- | --- |
+| Mojo **1.0.0** pin | Mojo **1.3.x** band |
+| modular-community / hand `recipe.yaml` | **Mojo Forge** + `pixi-build-mojo` |
+| Git submodule / copy-paste install | `pixi add mojo-*` |
+| Compiler-tied `.mojopkg` habits | **`format = "source"`** (noarch) |
 
-### Scoreboard
+References that shaped the packaging shape: [decimo](https://github.com/forfudan/decimo),
+[linamo](https://github.com/mojomath/linamo),
+[Forge announcement](https://forum.modular.com/t/new-package-manager-beta-mojo-forge/3805),
+[pixi-build-mojo](https://pixi.prefix.dev/latest/build/backends/pixi-build-mojo/).
 
-| Library | Mojo 1.3 | Forge claim | Tag `v0.10.0` | Live on Forge | Live consumer test |
-| --- | --- | --- | --- | --- | --- |
-| mojo-toml | done | done | done | [yes](https://prefix.dev/channels/mojo-forge/packages/mojo-toml) | yes |
-| mojo-ini | done | done | done | [yes](https://prefix.dev/channels/mojo-forge/packages/mojo-ini) | yes |
-| mojo-dotenv | done | done | done | [yes](https://prefix.dev/channels/mojo-forge/packages/mojo-dotenv) | yes |
-| mojo-yaml | in progress | — | — | — | — |
-| mojo-asciichart | queued | — | — | — | — |
-| mojo-benchsuite | later | — | — | — | — |
+---
 
-### mojo-ini (second ship)
+## 3. Naming: two identities, one package
 
-- Branch `upgrade/mojo-1.3-and-forge`; 46 tests green on Mojo 1.3 with almost no language fixes (no recursive `alloc` / `ord` pain).
-- Conda name `mojo-ini`, import `ini`, `src/ini`, `format = source`, version **0.10.0**.
-- **Claim gotcha:** prefix.dev checks the workflow on the **default branch**. Claiming before merge failed with “Workflow file not found in repository”. Order that works: **merge PR → claim → tag**.
-- PR: https://github.com/DataBooth/mojo-ini/pull/2 (merged).
-- CI publish: https://github.com/DataBooth/mojo-ini/actions/runs/52887962753 (success).
-- Live install: `mojo-ini 0.10.0` from `forge.mojolang.org`, `from ini import parse, to_ini` OK.
+Every DataBooth lib has **two** names. Mixing them up breaks either discovery or imports.
 
-### mojo-dotenv (third ship)
+| Layer | Rule | Example |
+| --- | --- | --- |
+| Conda / Forge / `pixi add` | `mojo-*` brand | `mojo-toml` |
+| Mojo import | Keep existing API | `toml` |
+| Source tree | `src/<import>/` | `src/toml` |
 
-- Baseline: Mojo 1.0.0, **49 tests / 11 suites** green; upgrade largely mechanical.
-- Conda `mojo-dotenv`, import `dotenv`, `src/dotenv`, source format, version **0.10.0**.
-- PR: https://github.com/DataBooth/mojo-dotenv/pull/4 (merged); claim after merge.
-- CI publish: https://github.com/DataBooth/mojo-dotenv/actions/runs/52889026355 (success).
-- Live install: `mojo-dotenv 0.10.0` from Forge; `dotenv_values` + `${VAR}` expansion OK.
-- Follow-up: https://github.com/DataBooth/mojo-dotenv/pull/5 restored mangled `test_phase3plus` docstring and bumped `actions/checkout@v5` (merged).
+```toml
+[package]
+name = "mojo-toml"          # conda
 
-### mojo-yaml (fourth — in progress)
+[package.build.config.pkg]
+name = "toml"               # import
+path = "src/toml"
+format = "source"
+```
 
-- Baseline on `origin/main`: Mojo 1.0, **15 test suites** green (with `alloc` deprecation on `YamlValue`).
-- Branch `upgrade/mojo-1.3-and-forge`: Mojo 1.3 pin, Forge package tables, Layout/`unsafe_leak` boxing (same pattern as mojo-toml).
-- Working tree mid-flight: packaging files present; need green full suite on 1.3, local publish, PR, claim, tag.
+**Why explicit `pkg`?** Auto-discovery only looks for `<root>/<project_name>/` or
+`<root>/src/__init__.mojo`. We use `src/<import>/__init__.mojo`. Default name
+from `mojo-toml` would be `mojo_toml` and break `from toml import …`.
 
-### CI hygiene (Node 20 deprecation)
+**Why Forge last in channels?** Forge can host names that collide with unrelated
+conda-forge packages; pixi takes the first channel that has the name.
 
-- Bumped `actions/checkout` **v4 → v5** on mojo-toml (#12), mojo-ini (#3), mojo-dotenv (#5) — merged.
-- New Forge workflows use `@v5` from the start (yaml/asciichart too when they land).
+---
 
-### Process refinements from round two
+## 4. Language: Mojo 1.3 fixes that actually hit
 
-1. First Forge version is always **0.10.0** across the family.
-2. Merge packaging PR **before** connecting the Forge workflow file.
-3. Clear Environment on the claim form (leave blank).
-4. Always run a **live** Forge consumer after the tag, not only `file://`.
-5. Prefer `actions/checkout@v5+` (Node 24) to avoid GHA Node 20 deprecation noise.
-6. Do not “fix” docstring punctuation with naive string edits — easy to break `"""` closers (dotenv phase3plus lesson).
+Not every library needed every fix. Pattern by theme:
+
+### Recursive boxing (`alloc`)
+
+Hit **toml** and **yaml** (`TomlValue` / `YamlValue`).
+
+```mojo
+from std.memory import alloc, Layout
+
+var allocation = alloc[T](Layout[T](length=1))
+allocation.unsafe_ptr().unsafe_write(value^)
+return allocation^.unsafe_leak()   # Pointer[T, MutUntrackedOrigin]
+```
+
+Transfer is **`allocation^.unsafe_leak()`**, not `.unsafe_leak()^`.
+
+### `ord` may raise
+
+Hit **toml** (lexer/writer). Mark helpers `raises` and propagate
+(`hex_to_int`, `escape_string`, `format_string`).
+
+### String prepend aliasing
+
+Hit **asciichart** (`format_float`):
+
+```mojo
+# bad in 1.3: result = "-" + result
+var with_sign = "-" + result
+result = with_sign^
+```
+
+### Scope / `var` discipline
+
+- **yaml** debug test: `kind_str` declared inside each `if` branch was invisible after the chain — declare once, assign in branches.
+- **yaml** consumer smoke: `parse()` returns `YamlValue`, use `.get("key")`, not `data["key"]`.
+- **asciichart** consumer smoke: `List[Float64](1.0, 2.0, …)` is not valid — `append` in a loop.
+
+### Docstrings
+
+- Module summary: capital letter; avoid naive "add a period" edits that smash `"""` closers (**dotenv** `test_phase3plus` lesson).
+- Prefer real sections (`Args` / `Returns`) over free-form headers that confuse the doc checker.
+
+### Quiet libs
+
+**ini** and most of **dotenv** upgraded with almost no language drama once the pin moved.
+
+---
+
+## 5. Tooling: Pixi, backend, CI
+
+| Tool | Lesson |
+| --- | --- |
+| **Pixi ≥ 0.87** | 0.69 cannot resolve `pixi-build-mojo` 0.3.* (`pixi-build-api-version >=7` missing). `brew upgrade pixi`. |
+| **pixi-build-mojo `0.3.*`** | Backend from `pixi-build-backends` + conda-forge. |
+| **`format = "source"`** | One noarch `.conda` (~10–20 KB) for all platforms / 1.3.x compilers. |
+| **`actions/checkout@v5`** | Clears Node 20 deprecation on GHA (Node 24). Applied family-wide. |
+| **setup-pixi `v0.11.3`** | `run-install: false` is enough for publish jobs. |
+| **Trusted publish** | `permissions: id-token: write` — no API key once the claim is bound. |
+
+Local dry-run that must stay green:
+
+```bash
+pixi publish --target-channel file://$PWD/.tmp-forge-channel
+# fresh project: file:// + max + conda-forge → import smoke
+```
+
+---
+
+## 6. Release ritual (human + agent)
+
+Order that works every time:
+
+1. **PR** with Mojo pin, packaging tables, workflow, tests green.
+2. **Merge to `main`** (so `publish-forge.yml` exists on the default branch).
+3. **Claim** at https://prefix.dev/channels/mojo-forge/claim
+
+| Field | Value |
+| --- | --- |
+| Package name | `mojo-EXAMPLE` |
+| Owner | `DataBooth` |
+| Repository | `mojo-EXAMPLE` |
+| Workflow file | `publish-forge.yml` (filename only) |
+| Environment | **empty** |
+
+Form defaults (`prefix-dev` / `rattler-build` / `release.yml`) are traps — overwrite them.  
+Claiming **before** merge fails with "Workflow file not found in repository".
+
+4. **Tag from `origin/main` only** (hard-reset local main first — **yaml** taught us a divergent local main tags the wrong commit):
+
+```bash
+git fetch origin
+git checkout main && git reset --hard origin/main
+# confirm: version = "0.10.0" and publish-forge.yml present
+git tag -a v0.10.0 -m "mojo-EXAMPLE 0.10.0: Mojo 1.3 + Mojo Forge"
+git push origin v0.10.0
+```
+
+Tag must equal `v` + `workspace.version` or CI stops.
+
+5. **Live consumer** after green CI — not only `file://`. That is the real end-user proof.
+
+---
+
+## 7. Per-library notes (short)
+
+### mojo-toml (pathfinder)
+
+- Heaviest language work: recursive `alloc`, `ord` raises, transfer warnings.
+- 167 tests; established the packaging skeleton and hand-off docs.
+- CI: [publish run](https://github.com/DataBooth/mojo-toml/actions/runs/52886107369) · PR [#9](https://github.com/DataBooth/mojo-toml/pull/9)
+
+### mojo-ini
+
+- Quiet upgrade; 46 tests. Proved claim-after-merge.
+- CI: [publish](https://github.com/DataBooth/mojo-ini/actions/runs/52887962753) · PR [#2](https://github.com/DataBooth/mojo-ini/pull/2)
+
+### mojo-dotenv
+
+- 49 tests; mechanical pin + packaging.
+- Regression: mangled module docstring in `test_phase3plus` — fixed in [#5](https://github.com/DataBooth/mojo-dotenv/pull/5).
+- CI: [publish](https://github.com/DataBooth/mojo-dotenv/actions/runs/52889026355) · PR [#4](https://github.com/DataBooth/mojo-dotenv/pull/4)
+
+### mojo-yaml
+
+- Same boxing pattern as toml; fixed `kind_str` scope and `.get()` smoke API.
+- Bad first tag on divergent local main — deleted and retagged `origin/main`.
+- CI: [publish](https://github.com/DataBooth/mojo-yaml/actions/runs/52892486970) · PR [#7](https://github.com/DataBooth/mojo-yaml/pull/7)
+
+### mojo-asciichart
+
+- String aliasing in `format_float`; restore `asciichartpy` for interop tests; List built with `append` in smokes.
+- CI: [publish](https://github.com/DataBooth/mojo-asciichart/actions/runs/52893274567) · PR [#2](https://github.com/DataBooth/mojo-asciichart/pull/2)
+- Live: `mojo-asciichart 0.10.0` from Forge + `plot` smoke OK.
+
+### mojo-benchsuite
+
+Deferred on purpose (heavier / different product shape). Reuse the same themes when ready.
+
+---
+
+## 8. Anti-patterns (wall of shame, useful)
+
+1. Claim workflow before it exists on `main`.
+2. Tag whatever local `main` is without `reset --hard origin/main`.
+3. Trust only `file://` publish — always live-install once.
+4. Leave Environment = `release` on the claim form.
+5. Assume `List[T](a, b, c)` or `dict[key]` APIs from muscle memory.
+6. Pixi 0.69 + modern `pixi-build-mojo`.
+7. "Quick" docstring punctuation edits.
+8. Dropping test-only Python deps (`asciichartpy`) because the runtime package does not need them.
+
+---
+
+## 9. What we kept vs dropped
+
+| Kept | Primary now |
+| --- | --- |
+| `packaging/recipe.yaml` (optional dual path) | Forge `[package]` tables |
+| Dev tasks (`test-all`, examples) | + `publish-local`, `publish-forge.yml` |
+| Australian English docs | unchanged |
+| Feature branch → PR → main | + claim → tag → live smoke |
+
+---
+
+## 10. Timeline (compressed)
+
+All on **2026-12-31**, one library at a time, confirm before the next:
+
+1. **toml** — invent the pattern, ship Forge
+2. **ini** — replicate, learn claim order
+3. **dotenv** — replicate, learn docstring footgun + checkout@v5
+4. **yaml** — boxing again, tag discipline
+5. **asciichart** — aliasing + interop dep + List smoke
+6. Blog refactored into themes (this file)
+
+---
+
+
+
+---
+
+## 12. Bonus: Marimo live showcase
+
+A companion Marimo notebook runs **real Mojo** against the five Forge packages
+and shows source beside stdout:
+
+```bash
+cd docs/forge_showcase
+pixi install
+pixi run notebook
+```
+
+See [docs/forge_showcase/README.md](forge_showcase/README.md) (PR alongside this blog).
+
+## 11. Status
+
+**Family migration (planned set): complete.**  
+Benchsuite remains optional follow-on.  
+Hand-off for the next agent or human: start at [FORGE_MIGRATION_HANDOFF.md](FORGE_MIGRATION_HANDOFF.md); treat this blog as the *why* and the scars.

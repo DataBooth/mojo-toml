@@ -2,7 +2,7 @@
 
 **Reference implementation:** `DataBooth/mojo-toml` **v0.10.0**  
 **Live package:** https://prefix.dev/channels/mojo-forge/packages/mojo-toml  
-**Status:** Complete — language upgrade, Forge publish, and live consumer install verified (31 Dec 2026).
+**Status:** Complete for the planned set (toml, ini, dotenv, yaml, asciichart) — each at v0.10.0 on Forge with live consumer checks (31 Dec 2026). Benchsuite deferred.
 
 Use this document to migrate the remaining DataBooth Mojo libraries with minimal re-discovery:
 
