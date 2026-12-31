@@ -1,5 +1,7 @@
 # Packaging mojo-toml for Mojo Forge
 
+> **Final hand-off for sibling libraries:** [FORGE_MIGRATION_HANDOFF.md](FORGE_MIGRATION_HANDOFF.md)
+
 Concrete recipe used for the Mojo 1.3 + Forge migration. Reuse this for
 `mojo-ini`, `mojo-yaml`, `mojo-dotenv`, `mojo-asciichart`, and `mojo-benchsuite`.
 
