@@ -40,3 +40,10 @@ _great_docs_build/
 .great-docs-build/
 .great-docs-cache/
 .great-docs/
+
+# Local Forge validation artefacts
+.tmp-forge-channel/
+.tmp-consumer/
+
+# Local R artefacts
+**/.Rhistory

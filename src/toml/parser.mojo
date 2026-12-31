@@ -26,7 +26,7 @@ This keeps parsing logic separate from tokenisation, making both simpler.
 """
 
 from std.collections import Dict, List
-from std.memory import alloc
+from std.memory import alloc, Layout
 from std.math import inf, nan
 from .lexer import Token, TokenKind, Lexer, Position
 
@@ -75,10 +75,15 @@ struct TomlValue(Copyable, Movable):
 
     @staticmethod
     def box_value(var value: TomlValue) -> Self.ValuePointer:
-        """Allocate a boxed TomlValue for recursive storage."""
-        var ptr = alloc[TomlValue](1)
-        ptr.unsafe_write(value^)
-        return ptr
+        """Allocate a boxed TomlValue for recursive storage.
+
+        Mojo 1.3: `alloc` takes a `Layout` and returns an `Allocation`.
+        Initialise the pointee, then `unsafe_leak()` to get a
+        `Pointer[..., MutUntrackedOrigin]` we own and free in `__deinit__`.
+        """
+        var allocation = alloc[TomlValue](Layout[TomlValue](length=1))
+        allocation.unsafe_ptr().unsafe_write(value^)
+        return allocation^.unsafe_leak()
 
     @staticmethod
     def clone_boxed_value(value_ptr: Self.ValuePointer) -> Self.ValuePointer:
@@ -796,7 +801,7 @@ struct Parser:
             var remaining_path = List[String]()
             for i in range(1, len(path)):
                 remaining_path.append(path[i])
-            current_table = self.ensure_table_path(current_table^, remaining_path)
+            current_table = self.ensure_table_path(current_table, remaining_path)
             new_result[first_key] = TomlValue(current_table^)
 
         return new_result^
@@ -921,7 +926,7 @@ struct Parser:
             var remaining_path = List[String]()
             for i in range(1, len(path)):
                 remaining_path.append(path[i])
-            nested_table = self.ensure_array_of_tables_path(nested_table^, remaining_path)
+            nested_table = self.ensure_array_of_tables_path(nested_table, remaining_path)
             new_result[first_key] = TomlValue(nested_table^)
             return new_result^
 
@@ -951,7 +956,7 @@ struct Parser:
             var remaining_path = List[String]()
             for i in range(1, len(path)):
                 remaining_path.append(path[i])
-            nested_table = self.set_table_at_path(nested_table^, remaining_path, table^)
+            nested_table = self.set_table_at_path(nested_table, remaining_path, table^)
             new_result[first_key] = TomlValue(nested_table^)
             return new_result^
 
@@ -1036,7 +1041,7 @@ struct Parser:
                 var remaining_path = List[String]()
                 for i in range(1, len(path)):
                     remaining_path.append(path[i])
-                table = self.set_in_table_path(table^, remaining_path, key, value^)
+                table = self.set_in_table_path(table, remaining_path, key, value^)
                 new_result[path[0]] = TomlValue(table^)
             return new_result^
 
@@ -1174,7 +1179,7 @@ struct Parser:
                 var remaining_path = List[String]()
                 for i in range(1, len(path)):
                     remaining_path.append(path[i])
-                nested_table = self.set_in_array_of_tables_path(nested_table^, remaining_path, key, value^)
+                nested_table = self.set_in_array_of_tables_path(nested_table, remaining_path, key, value^)
                 new_result[first_key] = TomlValue(nested_table^)
                 return new_result^
 

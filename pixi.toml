@@ -1,9 +1,52 @@
 [workspace]
 authors = ["Michael Booth <michael@databooth.com.au>"]
-channels = ["conda-forge", "https://conda.modular.com/max"]
+# Mojo Forge comes last: it can shadow unrelated conda-forge names; pixi takes
+# a package only from the first channel that has it.
+channels = [
+    "https://conda.modular.com/max",
+    "conda-forge",
+    "https://forge.mojolang.org",
+]
+description = "Native TOML 1.0 parser and writer for Mojo with zero Python runtime dependencies."
+license = "Apache-2.0"
 name = "mojo-toml"
-platforms = ["linux-64", "linux-aarch64", "osx-arm64"]
-version = "0.9.1"
+platforms = ["osx-arm64", "linux-64", "linux-aarch64"]
+preview = ["pixi-build"] # Required for the [package] tables below
+readme = "README.md"
+version = "0.10.0"
+
+# Conda package published to Mojo Forge. We ship source (not a precompiled
+# .mojoc) so one artefact works across platforms and every Mojo 1.3.x.
+# Conda/Forge name: mojo-toml  |  Mojo import name: toml
+[package]
+name = "mojo-toml"
+version = { workspace = true }
+description = { workspace = true }
+license = { workspace = true }
+license-file = "LICENSE"
+readme = { workspace = true }
+homepage = "https://github.com/DataBooth/mojo-toml"
+repository = "https://github.com/DataBooth/mojo-toml"
+documentation = "https://github.com/DataBooth/mojo-toml#readme"
+
+[package.build]
+backend = { name = "pixi-build-mojo", version = "0.3.*", channels = [
+    "https://prefix.dev/pixi-build-backends",
+    "conda-forge",
+] }
+
+# Explicit pkg config is required: auto-discovery looks for
+# <root>/mojo-toml/ or <root>/src/__init__.mojo, but our layout is src/toml/.
+# name must stay "toml" so `from toml import ...` keeps working (default would
+# be mojo_toml from the conda package name).
+[package.build.config.pkg]
+name = "toml"
+path = "src/toml"
+format = "source"
+
+# Keep in step with `mojo` in [dependencies].
+[package.run-dependencies]
+mojo-compiler = ">=1.3.0,<1.4.0"
 
 [activation]
 env = { MOJO_PATH = "$PIXI_PROJECT_ROOT/src" }
@@ -41,11 +84,15 @@ test-toml11-escapes = "mojo -I src tests/test_toml11_escapes.mojo"
 # Run all tests (auto-discovers test_*.mojo files)
 test-all = "python scripts/run_tests.py"
 
-# Build tasks
-build-package = "mkdir -p dist && mojo package src/toml -o dist/toml.mojopkg"
-clean = "rm -rf dist __pycache__ .pytest_cache toml.mojopkg"
+# Build tasks (local developer package; Forge uses pixi-build source format)
+build-package = "mkdir -p dist && mojo precompile src/toml -o dist/toml.mojoc"
+precompile-package = "mkdir -p dist && mojo precompile src/toml -o dist/toml.mojoc"
+clean = "rm -rf dist __pycache__ .pytest_cache toml.mojopkg toml.mojoc"
 
-# Release / validation tasks
+# Local Forge-style validation: build to a file:// channel and smoke-import
+publish-local = "bash scripts/publish_local.sh"
+
+# Release / validation tasks (legacy modular-community recipe path)
 validate-recipe = "./scripts/validate-recipe.sh packaging/recipe.yaml"
 pre-submit = "python scripts/pre_submit_checklist.py"
 pre-submit-modular-community = "python scripts/pre_submit_checklist.py"
@@ -63,10 +110,11 @@ benchmark-python = "python benchmarks/compare_python.py"
 # Code quality tasks
 prek = "prek run --all-files"
 prek-install = "prek install -f"
+format = "mojo format src tests examples"
 
 [dependencies]
-mojo = "==1.0.0"
-python = ">=3.11,<4"  # Required for test runner and benchmarks
-tomli-w = ">=1.0.0,<2"  # For write benchmarks (tomllib is read-only)
+mojo = ">=1.3.0,<1.4.0"
+python = ">=3.11,<4" # Required for test runner and benchmarks
+tomli-w = ">=1.0.0,<2" # For write benchmarks (tomllib is read-only)
 prek = ">=0.4.5,<1"
 rattler-build = ">=0.55.1,<0.56"

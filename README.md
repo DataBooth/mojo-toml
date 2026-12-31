@@ -4,7 +4,7 @@
 
 [![CodeQL](https://github.com/DataBooth/mojo-toml/workflows/CodeQL/badge.svg)](https://github.com/DataBooth/mojo-toml/actions/workflows/codeql.yml)
 
-> **Status:** 🚀 **v0.9.1** - TOML 1.0 Complete + Partial 1.1 (168 tests passing)
+> **Status:** 🚀 **v0.10.0** - Mojo 1.3 + Mojo Forge packaging (167 tests passing)
 
 ## Overview
 
@@ -17,8 +17,9 @@
 - ✅ **Alternative number bases** - hex (`0xDEAD`), octal (`0o755`), binary (`0b1101`)
 - ✅ **TOML writer** - serialize Dict back to TOML format with round-trip fidelity
 - ✅ **Nested structures** - dotted keys and table headers
-- ✅ **168 comprehensive tests** - parser (127) + writer (41)
+- ✅ **167 comprehensive tests** - full suite green on Mojo 1.3
 - ✅ **Zero Python dependencies** - pure native Mojo implementation
+- ✅ **Mojo Forge package** - `pixi add mojo-toml` (after channel claim/publish)
 
 ## Quickstart
 
@@ -169,12 +170,24 @@ cp -r mojo-toml/src/toml your-project/lib/toml
 mojo -I your-project/lib your_app.mojo
 ```
 
-### Option 3: pixi (Coming Soon)
+### Option 3: pixi / Mojo Forge (recommended once published)
+
+```toml
+# pixi.toml
+[workspace]
+channels = [
+  "https://conda.modular.com/max",
+  "conda-forge",
+  "https://forge.mojolang.org",  # last on purpose
+]
+```
 
 ```bash
-# Future installation method via modular-community channel
 pixi add mojo-toml
+# then: from toml import parse, to_toml
 ```
+
+Requires Mojo `>=1.3.0,<1.4.0`. See [docs/PACKAGING.md](docs/PACKAGING.md).
 
 ## TOML Specification Compliance
 
@@ -215,8 +228,9 @@ See [ROADMAP.md](docs/planning/ROADMAP.md) for development timeline.
 ## Development
 
 ### Prerequisites
-- Mojo 2025/2026 (via pixi)
-- Python 3.10+ (for validation tests)
+- Mojo 1.3.x (via pixi)
+- Pixi ≥ 0.87 (for local Forge package builds; build-api v7)
+- Python 3.11+ (for test runner and benchmarks)
 
 ### Setup
 ```bash
