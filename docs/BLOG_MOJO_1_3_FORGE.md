@@ -23,10 +23,9 @@ Operator recipes: [FORGE_MIGRATION_HANDOFF.md](FORGE_MIGRATION_HANDOFF.md) · [P
 | Shared version **`0.9.1`** | Shared Forge version **`0.10.0`** |
 | Distribution still “settling” | **Mojo Forge** + `pixi-build-mojo` |
 | Prefer DataBooth channel / careful pins | `pixi add mojo-*` from Forge |
-| Six libs aligned in git | **Five live on Forge**; **benchsuite** PR ready |
+| Six libs aligned in git | **All six** on Forge at **0.10.0** |
 
-**On Forge (live consumer-checked):** `mojo-toml`, `mojo-ini`, `mojo-dotenv`, `mojo-yaml`, `mojo-asciichart`  
-**In flight:** [mojo-benchsuite#2](https://github.com/DataBooth/mojo-benchsuite/pull/2) — 1.3 + Forge + CLI/template docs
+**On Forge (live consumer-checked):** `mojo-toml`, `mojo-ini`, `mojo-dotenv`, `mojo-yaml`, `mojo-asciichart`, [`mojo-benchsuite`](https://prefix.dev/channels/mojo-forge/packages/mojo-benchsuite)
 
 Same agentic pattern as the 1.0 wave: human judgement on naming and release policy; agents for cross-repo mechanics.
 
@@ -74,7 +73,7 @@ mojo-ini = "0.10.0.*"
 mojo-yaml = "0.10.0.*"
 mojo-dotenv = "0.10.0.*"
 mojo-asciichart = "0.10.0.*"
-# mojo-benchsuite = "0.10.0.*"   # after PR #2 ships
+mojo-benchsuite = "0.10.0.*"
 ```
 
 **Import names stay short** (`toml`, `ini`, `yaml`, `dotenv`, `asciichart`, `benchsuite`).  
@@ -124,7 +123,7 @@ Not a sixth parser. It is the **standard suite-level benchmark convention** (dis
 | **dotenv** | Forge + docstring regression lesson |
 | **yaml** | Boxing + tag discipline |
 | **asciichart** | Aliasing + interop dep + List smoke |
-| **benchsuite** | PR: 1.3, Forge, `docs/CLI.md`, `templates/drop-in/` |
+| **benchsuite** | 1.3 + Forge; `docs/CLI.md`; `templates/drop-in/`; EnvironmentInfo shows real Mojo version |
 
 ---
 
@@ -140,10 +139,10 @@ Real Mojo against the five Forge packages, source beside stdout.
 
 ## What happens next
 
-1. Land **mojo-benchsuite 0.10.0** on Forge (merge → claim → tag → live smoke).  
-2. Optionally wire benchsuite into CI where regressions matter.  
-3. Keep the Forge ritual for any new `mojo-*` repo.  
-4. Retire “wait for packaging to settle” — Forge is the default install story.
+1. Optionally wire **mojo-benchsuite** into CI where regressions matter.  
+2. Keep the Forge ritual for any new `mojo-*` repo.  
+3. Retire “wait for packaging to settle” — Forge is the default install story.  
+4. Polish Marimo showcase / site post when ready.
 
 ---
 
@@ -153,6 +152,6 @@ Real Mojo against the five Forge packages, source beside stdout.
 | --- | --- |
 | Mojo **1.0** baseline (`0.9.1`) | Yes — [prior post](https://www.databooth.com.au/posts/mojo/mojo-1-0-migration-wave/) |
 | Mojo **1.3** + **Forge** (`0.10.0`) five installable libs | **Yes** |
-| Benchsuite on Forge + standard-benchmark docs | **PR open** — [DataBooth/mojo-benchsuite#2](https://github.com/DataBooth/mojo-benchsuite/pull/2) |
+| Benchsuite on Forge + standard-benchmark docs | **Yes** — [package](https://prefix.dev/channels/mojo-forge/packages/mojo-benchsuite) · [publish CI](https://github.com/DataBooth/mojo-benchsuite/actions/runs/52962627943) |
 
 This post is the public bridge: same family, same release discipline, finally a real `pixi add` story.
